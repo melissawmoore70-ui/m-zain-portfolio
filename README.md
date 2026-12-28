@@ -1,7 +1,7 @@
 # Muhammad Zain — Portfolio Website
 
-A quiet, editorial portfolio with a warm paper-and-ink design, serif
-typography and restrained motion — crafted to feel personal, not templated.
+A quiet, editorial portfolio with a animated aurora-gradient design with deep indigo base and glass cards, serif
+typography and lively motion, glow effects and gradient animation — crafted to feel personal, not templated.
 
 ## Pages
 - `index.html` — Home (intro, numbered work list, about, stats, contact)
@@ -30,7 +30,7 @@ embed a `<video>` or YouTube/Instagram iframe inside the `.reel` blocks on
 
 ## Colors & fonts
 Edit the variables at the top of `css/style.css`:
-`--paper`, `--ink`, `--accent` (rust), `--font-display` (Fraunces serif),
+`--paper`, `--ink`, `--accent`, `--grad` (cyan → violet → pink → orange), `--font-display` (Fraunces serif),
 `--font-body` (Inter).
 
 ## Preview locally
