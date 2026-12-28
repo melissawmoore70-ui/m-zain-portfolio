@@ -1,13 +1,10 @@
 // ============================================================
-//  SUPABASE CONFIG — yahan sirf 2 cheezein paste karni hain
-//  1) supabase.com par free project banayein
-//  2) Project Settings -> API se ye dono values copy karein:
-//     - "Project URL"
-//     - "anon public" key  (ye public key hai, share karna safe hai;
-//        service_role key KABHI share na karein)
-//  Jab tak ye khaali hain, website WhatsApp fallback mode me chalegi.
+//  SUPABASE CONFIG — Project URL + PUBLISHABLE (anon) key.
+//  Ye dono public hain aur browser me jana inka kaam hai;
+//  data ki hifazat schema.sql ki Row Level Security karti hai.
+//  Secret (service_role / sb_secret) key KABHI yahan na likhein.
 // ============================================================
 window.SUPABASE_CONFIG = {
-  url: "",     // e.g. "https://abcdxyz.supabase.co"
-  anonKey: ""  // e.g. "eyJhbGciOi..."
+  url: "https://zibudiwzuswpkjikkcbm.supabase.co",
+  anonKey: "sb_publishable_rCW6hj2zaiO-roNoMjfUnQ_b8Z07YuC"
 };
