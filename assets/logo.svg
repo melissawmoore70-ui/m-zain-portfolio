@@ -1,8 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" role="img" aria-label="MZ monogram logo">
-  <title>MZ — Muhammad Zain</title>
-  <rect width="72" height="72" rx="16" fill="#0C2E22"/>
-  <rect x="7" y="7" width="58" height="58" rx="12" fill="none" stroke="#C9A55C" stroke-width="1.2" opacity="0.55"/>
-  <path d="M17 50 V23 L27 38 L37 23 V50" fill="none" stroke="#E3C57E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M42 23 H56 L42 50 H56" fill="none" stroke="#E3C57E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <line x1="23" y1="57" x2="49" y2="57" stroke="#C9A55C" stroke-width="1.6" opacity="0.85"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="MZ logo concept B - Lens Ring">
+  <title>MZ — Lens Ring</title>
+  <defs>
+    <linearGradient id="gradB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00D4FF"/>
+      <stop offset=".38" stop-color="#7C4DFF"/>
+      <stop offset=".72" stop-color="#FF2E88"/>
+      <stop offset="1" stop-color="#FF7A18"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="54" fill="#120A24"/>
+  <circle cx="120" cy="120" r="102" fill="none" stroke="url(#gradB)" stroke-width="5"/>
+  <circle cx="120" cy="120" r="88" fill="none" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="9" stroke-dasharray="3 10"/>
+  <circle cx="120" cy="120" r="74" fill="#FFFFFF" fill-opacity=".04" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="1.5"/>
+  <path d="M64 148 V92 L88 126 L112 92 V148" fill="none" stroke="url(#gradB)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M124 92 H176 L124 148 H176" fill="none" stroke="url(#gradB)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="120" cy="18" r="6" fill="#FF2E88"/>
 </svg>
