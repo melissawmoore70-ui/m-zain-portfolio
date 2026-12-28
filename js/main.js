@@ -89,76 +89,91 @@
   }
 })();
 
-/* Contact form -> backend database (falls back gracefully on static hosting) */
+/* Contact form + gallery -> Supabase (free backend). Graceful WhatsApp
+   fallback until supabase-config.js is filled in. */
 (function () {
+  var CFG = window.SUPABASE_CONFIG || {};
+  var SB_URL = (CFG.url || "").replace(/\/$/, "");
+  var ANON = CFG.anonKey || "";
+  var configured = !!(SB_URL && ANON && SB_URL.indexOf("YOUR") === -1);
+  function sbHeaders() {
+    return { "apikey": ANON, "Authorization": "Bearer " + ANON, "Content-Type": "application/json" };
+  }
+
   var form = document.getElementById("contact-form");
-  if (!form) return;
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var st = document.getElementById("form-status");
-    st.className = "form-status";
-    st.textContent = "Sending...";
-    var fd = new FormData(form);
-    var data = {
-      name: (fd.get("name") || "").trim(),
-      contact: (fd.get("contact") || "").trim(),
-      service: fd.get("service") || "",
-      message: (fd.get("message") || "").trim()
-    };
-    if (!data.name || !data.contact || !data.message) {
-      st.textContent = "Please fill name, contact number/email, and your message.";
-      st.classList.add("err");
-      return;
-    }
-    fetch("/api/contact", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data)
-    }).then(function (r) {
-      if (!r.ok) throw new Error("bad response");
-      st.textContent = "Message mil gaya! Main jald reply karunga. Shukriya.";
-      st.classList.add("ok");
-      form.reset();
-    }).catch(function () {
-      st.textContent = "Form abhi online nahi hai \u2014 please WhatsApp par message kar dein: 0303 9459240";
-      st.classList.add("err");
+  if (form) {
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var st = document.getElementById("form-status");
+      st.className = "form-status";
+      var fd = new FormData(form);
+      var data = {
+        name: (fd.get("name") || "").trim(),
+        contact: (fd.get("contact") || "").trim(),
+        service: fd.get("service") || "",
+        message: (fd.get("message") || "").trim()
+      };
+      if (!data.name || !data.contact || !data.message) {
+        st.textContent = "Please fill name, contact number/email, and your message.";
+        st.classList.add("err");
+        return;
+      }
+      if (!configured) {
+        st.textContent = "Form jald live hoga \u2014 abhi ke liye WhatsApp par message kar dein: 0303 9459240";
+        st.classList.add("err");
+        return;
+      }
+      st.textContent = "Sending...";
+      fetch(SB_URL + "/rest/v1/messages", {
+        method: "POST",
+        headers: sbHeaders(),
+        body: JSON.stringify(data)
+      }).then(function (r) {
+        if (!r.ok) throw new Error("bad response");
+        st.textContent = "Message mil gaya! Main jald reply karunga. Shukriya.";
+        st.classList.add("ok");
+        form.reset();
+      }).catch(function () {
+        st.textContent = "Message nahi gaya \u2014 please WhatsApp par bhej dein: 0303 9459240";
+        st.classList.add("err");
+      });
     });
+  }
+
+  if (!configured) return;
+  document.querySelectorAll(".dynamic-section").forEach(function (sec) {
+    var cat = sec.getAttribute("data-category");
+    var grid = sec.querySelector(".dynamic-gallery");
+    if (!grid) return;
+    fetch(SB_URL + "/rest/v1/gallery?select=*&category=eq." + encodeURIComponent(cat) + "&order=id.desc", { headers: sbHeaders() })
+      .then(function (r) { return r.json(); })
+      .then(function (items) {
+        if (!items || !items.length) return;
+        items.forEach(function (it) {
+          var card = document.createElement("div");
+          card.className = "work";
+          var img = document.createElement("img");
+          img.src = it.image;
+          img.alt = it.title;
+          img.loading = "lazy";
+          var badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = it.category;
+          var cap = document.createElement("div");
+          cap.className = "cap";
+          var h = document.createElement("h4");
+          h.textContent = it.title;
+          var s = document.createElement("span");
+          s.textContent = "Fresh from the studio";
+          cap.appendChild(h);
+          cap.appendChild(s);
+          card.appendChild(img);
+          card.appendChild(badge);
+          card.appendChild(cap);
+          grid.appendChild(card);
+        });
+        sec.hidden = false;
+      })
+      .catch(function () { /* offline / not configured - section stays hidden */ });
   });
 })();
-
-/* Admin-uploaded gallery items (backend). Stays hidden on static hosting. */
-document.querySelectorAll(".dynamic-section").forEach(function (sec) {
-  var cat = sec.getAttribute("data-category");
-  var grid = sec.querySelector(".dynamic-gallery");
-  if (!grid) return;
-  fetch("/api/gallery?category=" + encodeURIComponent(cat))
-    .then(function (r) { return r.json(); })
-    .then(function (items) {
-      if (!items || !items.length) return;
-      items.forEach(function (it) {
-        var card = document.createElement("div");
-        card.className = "work";
-        var img = document.createElement("img");
-        img.src = it.image;
-        img.alt = it.title;
-        img.loading = "lazy";
-        var badge = document.createElement("span");
-        badge.className = "badge";
-        badge.textContent = it.category;
-        var cap = document.createElement("div");
-        cap.className = "cap";
-        var h = document.createElement("h4");
-        h.textContent = it.title;
-        var s = document.createElement("span");
-        s.textContent = "Fresh from the studio";
-        cap.appendChild(h);
-        cap.appendChild(s);
-        card.appendChild(img);
-        card.appendChild(badge);
-        card.appendChild(cap);
-        grid.appendChild(card);
-      });
-      sec.hidden = false;
-    })
-    .catch(function () { /* backend offline (e.g. GitHub Pages) - keep section hidden */ });
-});

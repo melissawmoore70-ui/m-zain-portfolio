@@ -35,12 +35,13 @@
   <div class="progress"></div>
   <div class="admin-wrap">
 
-    <!-- LOGIN -->
+    <!-- LOGIN (Supabase Auth) -->
     <div class="admin-card" id="login-view" style="max-width:440px;margin-left:auto;margin-right:auto;">
       <h2>Admin login</h2>
-      <p class="hint">Messages aur gallery manage karne ke liye login karein.</p>
+      <p class="hint">Apna Supabase admin email aur password daalein.</p>
       <form class="field" id="login-form">
-        <input type="password" id="login-password" placeholder="Admin password" autocomplete="current-password" required />
+        <input type="email" id="login-email" placeholder="Email" autocomplete="username" required />
+        <input type="password" id="login-password" placeholder="Password" autocomplete="current-password" required />
         <button class="btn btn-solid" type="submit" style="justify-content:center;">Login</button>
         <p class="status" id="login-status"></p>
       </form>
@@ -92,90 +93,184 @@
 
   </div>
 
+  <script src="supabase-config.js"></script>
   <script src="js/main.js"></script>
   <script>
-    var loginView = document.getElementById('login-view');
-    var dashView = document.getElementById('dash-view');
+    var CFG = window.SUPABASE_CONFIG || {};
+    var SB_URL = (CFG.url || "").replace(/\/$/, "");
+    var ANON = CFG.anonKey || "";
+    var configured = !!(SB_URL && ANON && SB_URL.indexOf("YOUR") === -1);
+    var sessionToken = null;
+    try {
+      var saved = JSON.parse(localStorage.getItem("mz_admin_session") || "null");
+      if (saved && saved.access_token && saved.expires_at && saved.expires_at * 1000 > Date.now()) {
+        sessionToken = saved.access_token;
+      }
+    } catch (e) {}
 
-    function showDash(){ loginView.hidden = true; dashView.hidden = false; loadAll(); }
-    function showLogin(){ loginView.hidden = false; dashView.hidden = true; }
+    var loginView = document.getElementById("login-view");
+    var dashView = document.getElementById("dash-view");
 
-    document.getElementById('login-form').addEventListener('submit', function(e){
-      e.preventDefault();
-      var st = document.getElementById('login-status');
-      st.className = 'status';
-      fetch('/api/admin/login', {method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({password: document.getElementById('login-password').value})})
-        .then(function(r){
-          if(r.ok){ showDash(); }
-          else { st.textContent = 'Wrong password. Dobara try karein.'; st.classList.add('err'); }
-        })
-        .catch(function(){ st.textContent = 'Backend nahi mil raha — server running hai?'; st.classList.add('err'); });
-    });
-
-    document.getElementById('logout-btn').addEventListener('click', function(){
-      fetch('/api/admin/logout', {method:'POST'}).then(showLogin);
-    });
-
-    function loadAll(){
-      fetch('/api/admin/messages').then(function(r){
-        if(r.status === 401){ showLogin(); return null; }
-        return r.json();
-      }).then(function(list){
-        if(!list) return;
-        var box = document.getElementById('messages-list');
-        box.innerHTML = '';
-        if(!list.length){ box.innerHTML = '<p class="empty">Abhi koi message nahi hai.</p>'; return; }
-        list.forEach(function(m){
-          var d = document.createElement('div'); d.className = 'msg-item';
-          var meta = document.createElement('div'); meta.className = 'meta';
-          meta.textContent = m.name + '  •  ' + m.contact + (m.service ? '  •  ' + m.service : '') + '  •  ' + m.created_at;
-          var body = document.createElement('div'); body.className = 'body'; body.textContent = m.message;
-          var btn = document.createElement('button'); btn.className = 'mini-btn'; btn.textContent = 'Delete';
-          btn.style.marginTop = '10px';
-          btn.addEventListener('click', function(){
-            fetch('/api/admin/messages/' + m.id, {method:'DELETE'}).then(loadAll);
-          });
-          d.appendChild(meta); d.appendChild(body); d.appendChild(btn);
-          box.appendChild(d);
-        });
-      });
-
-      fetch('/api/gallery').then(function(r){ return r.json(); }).then(function(list){
-        var box = document.getElementById('gallery-list');
-        box.innerHTML = '';
-        if(!list.length){ box.innerHTML = '<p class="empty">Abhi koi photo upload nahi hui.</p>'; return; }
-        list.forEach(function(g){
-          var d = document.createElement('div'); d.className = 'gal-item';
-          var img = document.createElement('img'); img.src = g.image; img.alt = g.title;
-          var grow = document.createElement('div'); grow.className = 'grow';
-          var cat = document.createElement('div'); cat.className = 'cat'; cat.textContent = g.category;
-          var t = document.createElement('div'); t.textContent = g.title; t.style.fontWeight = '600';
-          grow.appendChild(cat); grow.appendChild(t);
-          var btn = document.createElement('button'); btn.className = 'mini-btn'; btn.textContent = 'Delete';
-          btn.addEventListener('click', function(){
-            fetch('/api/admin/gallery/' + g.id, {method:'DELETE'}).then(loadAll);
-          });
-          d.appendChild(img); d.appendChild(grow); d.appendChild(btn);
-          box.appendChild(d);
-        });
+    function setStatus(id, msg, kind) {
+      var el = document.getElementById(id);
+      el.className = "status" + (kind ? " " + kind : "");
+      el.textContent = msg;
+    }
+    function showDash() { loginView.hidden = true; dashView.hidden = false; loadAll(); }
+    function showLogin(msg) {
+      loginView.hidden = false; dashView.hidden = true;
+      try { localStorage.removeItem("mz_admin_session"); } catch (e) {}
+      sessionToken = null;
+      if (msg) setStatus("login-status", msg, "err");
+    }
+    function authHeaders(extra) {
+      var h = { "apikey": ANON, "Authorization": "Bearer " + (sessionToken || ANON) };
+      if (extra) for (var k in extra) h[k] = extra[k];
+      return h;
+    }
+    function sbFetch(path, opts) {
+      opts = opts || {};
+      opts.headers = authHeaders(opts.headers || {});
+      return fetch(SB_URL + path, opts).then(function (r) {
+        if (r.status === 401) { showLogin("Session expire ho gaya — dobara login karein."); throw new Error("unauthorized"); }
+        return r;
       });
     }
 
-    document.getElementById('upload-form').addEventListener('submit', function(e){
+    document.getElementById("login-form").addEventListener("submit", function (e) {
       e.preventDefault();
-      var st = document.getElementById('upload-status');
-      st.className = 'status'; st.textContent = 'Upload ho raha hai...';
-      fetch('/api/admin/gallery', {method:'POST', body: new FormData(e.target)})
-        .then(function(r){
-          if(r.ok){ st.textContent = 'Photo upload ho gayi! Website par "Latest uploads" me nazar aayegi.'; st.classList.add('ok'); e.target.reset(); loadAll(); }
-          else { st.textContent = 'Upload fail ho gaya. Dobara try karein.'; st.classList.add('err'); }
+      if (!configured) {
+        setStatus("login-status", "Pehle supabase-config.js me Project URL aur anon key paste karein (guide: SUPABASE-SETUP.md).", "err");
+        return;
+      }
+      setStatus("login-status", "Login ho raha hai...");
+      fetch(SB_URL + "/auth/v1/token?grant_type=password", {
+        method: "POST",
+        headers: { "apikey": ANON, "Authorization": "Bearer " + ANON, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("login-email").value.trim(),
+          password: document.getElementById("login-password").value
         })
-        .catch(function(){ st.textContent = 'Backend nahi mil raha — server running hai?'; st.classList.add('err'); });
+      }).then(function (r) {
+        if (!r.ok) throw new Error("bad login");
+        return r.json();
+      }).then(function (data) {
+        sessionToken = data.access_token;
+        try {
+          localStorage.setItem("mz_admin_session", JSON.stringify({
+            access_token: data.access_token,
+            expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600)
+          }));
+        } catch (e) {}
+        showDash();
+      }).catch(function () {
+        setStatus("login-status", "Login fail — email/password check karein, ya Supabase Auth me user bana hai?", "err");
+      });
     });
 
-    // Already logged in? (cookie persists on refresh)
-    fetch('/api/admin/messages').then(function(r){ if(r.ok) showDash(); });
+    document.getElementById("logout-btn").addEventListener("click", function () {
+      showLogin();
+    });
+
+    function loadAll() {
+      // Messages
+      sbFetch("/rest/v1/messages?select=*&order=id.desc")
+        .then(function (r) { return r.json(); })
+        .then(function (list) {
+          var box = document.getElementById("messages-list");
+          box.innerHTML = "";
+          if (!list || !list.length) { box.innerHTML = '<p class="empty">Abhi koi message nahi hai.</p>'; return; }
+          list.forEach(function (m) {
+            var d = document.createElement("div"); d.className = "msg-item";
+            var meta = document.createElement("div"); meta.className = "meta";
+            var when = (m.created_at || "").replace("T", " ").slice(0, 16);
+            meta.textContent = m.name + "  \u2022  " + m.contact + (m.service ? "  \u2022  " + m.service : "") + "  \u2022  " + when;
+            var body = document.createElement("div"); body.className = "body"; body.textContent = m.message;
+            var btn = document.createElement("button"); btn.className = "mini-btn"; btn.textContent = "Delete";
+            btn.style.marginTop = "10px";
+            btn.addEventListener("click", function () {
+              sbFetch("/rest/v1/messages?id=eq." + m.id, { method: "DELETE" }).then(loadAll);
+            });
+            d.appendChild(meta); d.appendChild(body); d.appendChild(btn);
+            box.appendChild(d);
+          });
+        })
+        .catch(function () {});
+
+      // Gallery
+      sbFetch("/rest/v1/gallery?select=*&order=id.desc")
+        .then(function (r) { return r.json(); })
+        .then(function (list) {
+          var box = document.getElementById("gallery-list");
+          box.innerHTML = "";
+          if (!list || !list.length) { box.innerHTML = '<p class="empty">Abhi koi photo upload nahi hui.</p>'; return; }
+          list.forEach(function (g) {
+            var d = document.createElement("div"); d.className = "gal-item";
+            var img = document.createElement("img"); img.src = g.image; img.alt = g.title;
+            var grow = document.createElement("div"); grow.className = "grow";
+            var cat = document.createElement("div"); cat.className = "cat"; cat.textContent = g.category;
+            var t = document.createElement("div"); t.textContent = g.title; t.style.fontWeight = "600";
+            grow.appendChild(cat); grow.appendChild(t);
+            var btn = document.createElement("button"); btn.className = "mini-btn"; btn.textContent = "Delete";
+            btn.addEventListener("click", function () {
+              sbFetch("/rest/v1/gallery?id=eq." + g.id, { method: "DELETE" })
+                .then(function () {
+                  var marker = "/object/public/gallery/";
+                  var idx = (g.image || "").indexOf(marker);
+                  if (idx > -1) {
+                    return sbFetch("/storage/v1/object/gallery/" + g.image.slice(idx + marker.length), { method: "DELETE" });
+                  }
+                })
+                .then(loadAll);
+            });
+            d.appendChild(img); d.appendChild(grow); d.appendChild(btn);
+            box.appendChild(d);
+          });
+        })
+        .catch(function () {});
+    }
+
+    document.getElementById("upload-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var st = document.getElementById("upload-status");
+      st.className = "status"; st.textContent = "Upload ho raha hai...";
+      var fd = new FormData(e.target);
+      var file = fd.get("image");
+      var title = (fd.get("title") || "").trim();
+      var category = fd.get("category");
+      var link = (fd.get("url") || "").trim();
+      var ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+
+      function fail(msg) { st.textContent = msg; st.className = "status err"; }
+
+      var path = category + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+      fetch(SB_URL + "/storage/v1/object/gallery/" + path, {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": file.type || "application/octet-stream", "x-upsert": "true" }),
+        body: file
+      }).then(function (r) {
+        if (!r.ok) throw new Error("storage upload failed");
+        var publicUrl = SB_URL + "/storage/v1/object/public/gallery/" + path;
+        return sbFetch("/rest/v1/gallery", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Prefer": "return=minimal" },
+          body: JSON.stringify({ title: title, category: category, image: publicUrl, url: link })
+        });
+      }).then(function (r) {
+        if (!r || !r.ok) throw new Error("db insert failed");
+        st.textContent = "Photo upload ho gayi! Website par Latest uploads me nazar aayegi.";
+        st.className = "status ok";
+        e.target.reset();
+        loadAll();
+      }).catch(function () {
+        fail("Upload fail ho gaya. Dobara try karein.");
+      });
+    });
+
+    if (sessionToken && configured) showDash();
+    if (!configured) {
+      setStatus("login-status", "Supabase config baqi hai — SUPABASE-SETUP.md ki steps follow karein.", "");
+    }
   </script>
 </body>
 </html>

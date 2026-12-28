@@ -44,20 +44,18 @@ python3 -m http.server 8080
 Upload the whole `portfolio/` folder to any static host (Netlify, Vercel,
 GitHub Pages, Hostinger). No build step required.
 
-## Backend (optional, for contact form + gallery CMS)
-The site also runs with a small Python/Flask backend (`server.py`) and a
-SQLite database (`data.db`, auto-created). It adds a working contact form
-(messages saved to the database) and an admin panel at `/admin` where you
-can read messages and upload gallery photos that appear on the site.
+## Backend — Supabase (contact form + gallery CMS)
+Primary public backend is **Supabase** (free): database + photo storage, no
+server to run. Full Urdu step-by-step guide: `SUPABASE-SETUP.md`
+(1. create free project → 2. run `supabase/schema.sql` in SQL Editor →
+3. create admin user in Authentication → 4. paste Project URL + anon key
+into `supabase-config.js`). Admin panel: `/admin` (Supabase Auth login).
 
-```bash
-pip install -r requirements.txt
-ADMIN_PASSWORD=your-password python3 server.py   # http://localhost:5000
-```
-
-Notes:
-- GitHub Pages serves only the static frontend; there the form gracefully
-  falls back to WhatsApp. To run the backend publicly, deploy `server.py`
-  to a free host (Render/Railway) or connect Supabase/Postgres later.
-- `data.db` and uploaded images (`uploads/`) are git-ignored.
-- Change the admin password (env var) before any public deployment.
+- Until configured, the site runs in WhatsApp fallback mode (the form
+  shows the WhatsApp number and gallery sections stay hidden).
+- GitHub Pages serves the static frontend; the browser talks to Supabase
+  directly. The anon key is safe to publish because Row Level Security
+  (see schema.sql) restricts access — never commit the `service_role` key.
+- `server.py` (Python/Flask + SQLite) remains as an alternative local
+  backend: `pip install -r requirements.txt` then
+  `ADMIN_PASSWORD=your-password python3 server.py` (port 5000).
