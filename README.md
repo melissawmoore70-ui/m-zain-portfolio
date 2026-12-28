@@ -15,12 +15,12 @@ typography and lively motion, glow effects and gradient animation — crafted to
 - Email: melissawmoore70@gmail.com
 
 ## Assets
-- `assets/zain-portrait.jpg` — your portrait (home hero + about)
-- `assets/graphic-sample.jpg` — your own graphic piece (graphics page)
-- `assets/work/g1–g6.jpg` — generated design-work visuals
-- `assets/work/v1–v6.jpg` — generated reel stills
-- `assets/work/p1–p6.jpg` — generated photography visuals
-- `assets/work/w1–w2.jpg` — generated website project visuals
+- `assets/zain-portrait.webp` — your portrait (home hero + about)
+- `assets/graphic-sample.webp` — your own graphic piece (graphics page)
+- `assets/work/g1–g6.webp` — generated design-work visuals
+- `assets/work/v1–v6.webp` — generated reel stills
+- `assets/work/p1–p6.webp` — generated photography visuals
+- `assets/work/w1–w2.webp` — generated website project visuals
 
 ## Swapping in your real work
 Replace any image file in `assets/work/` with your own photo/video still
