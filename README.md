@@ -43,3 +43,21 @@ python3 -m http.server 8080
 ## Deploy
 Upload the whole `portfolio/` folder to any static host (Netlify, Vercel,
 GitHub Pages, Hostinger). No build step required.
+
+## Backend (optional, for contact form + gallery CMS)
+The site also runs with a small Python/Flask backend (`server.py`) and a
+SQLite database (`data.db`, auto-created). It adds a working contact form
+(messages saved to the database) and an admin panel at `/admin` where you
+can read messages and upload gallery photos that appear on the site.
+
+```bash
+pip install -r requirements.txt
+ADMIN_PASSWORD=your-password python3 server.py   # http://localhost:5000
+```
+
+Notes:
+- GitHub Pages serves only the static frontend; there the form gracefully
+  falls back to WhatsApp. To run the backend publicly, deploy `server.py`
+  to a free host (Render/Railway) or connect Supabase/Postgres later.
+- `data.db` and uploaded images (`uploads/`) are git-ignored.
+- Change the admin password (env var) before any public deployment.

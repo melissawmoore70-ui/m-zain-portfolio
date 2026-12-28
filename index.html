@@ -150,6 +150,21 @@
           <a class="btn btn-solid" href="https://wa.me/923039459240?text=Assalam-o-Alaikum%20Zain%2C%20I%27d%20like%20to%20discuss%20a%20project." target="_blank" rel="noopener">Contact me <span class="arrow">&rarr;</span></a>
           <a class="btn btn-line" href="mailto:melissawmoore70@gmail.com">Email me</a>
         </div>
+        <form id="contact-form" class="contact-form" novalidate>
+          <input type="text" name="name" placeholder="Your name" required maxlength="80" />
+          <input type="text" name="contact" placeholder="WhatsApp number or email" required maxlength="120" />
+          <select name="service">
+            <option value="">What do you need?</option>
+            <option>Graphic Design</option>
+            <option>Video Editing</option>
+            <option>Photography</option>
+            <option>Web Development</option>
+            <option>Something else</option>
+          </select>
+          <textarea name="message" rows="4" placeholder="Tell me about your project..." required maxlength="2000"></textarea>
+          <button class="btn btn-solid" type="submit">Send message <span class="arrow">&rarr;</span></button>
+          <p class="form-status" id="form-status" role="status"></p>
+        </form>
       </div>
     </div>
   </section>

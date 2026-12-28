@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Muhammad Zain</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .admin-wrap{max-width:960px;margin:0 auto;padding:130px 20px 80px;}
+    .admin-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:26px;margin-bottom:22px;backdrop-filter:blur(10px);}
+    .admin-card h2{font-size:24px;margin-bottom:6px;}
+    .admin-card p.hint{color:rgba(238,232,255,.7);font-size:14px;margin-bottom:16px;}
+    .field{display:flex;flex-direction:column;gap:12px;}
+    .field input,.field select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:13px 16px;color:#fff;font:inherit;font-size:15px;width:100%;}
+    .field select option{background:#17102b;}
+    .field input[type="file"]{padding:11px 16px;}
+    .msg-item,.gal-item{border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:16px 18px;margin-top:12px;background:rgba(10,6,20,.35);}
+    .msg-item .meta{font-size:12.5px;color:#ff8ac2;font-weight:700;letter-spacing:.04em;margin-bottom:6px;}
+    .msg-item .body{color:rgba(238,232,255,.88);white-space:pre-wrap;}
+    .gal-item{display:flex;align-items:center;gap:16px;}
+    .gal-item img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none;}
+    .gal-item .grow{flex:1;min-width:0;}
+    .gal-item .cat{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7ac9ff;}
+    .mini-btn{background:rgba(255,46,136,.16);border:1px solid rgba(255,46,136,.5);color:#ffb1d9;font-weight:700;font-size:13px;padding:8px 14px;border-radius:10px;cursor:pointer;transition:.2s;flex:none;}
+    .mini-btn:hover{background:#ff2e88;color:#fff;}
+    .status{min-height:22px;font-size:14px;margin-top:10px;}
+    .status.ok{color:#7cffb2;} .status.err{color:#ff8ac2;}
+    .empty{color:rgba(238,232,255,.55);font-size:14px;margin-top:10px;}
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px;}
+    [hidden]{display:none !important;}
+  </style>
+</head>
+<body>
+  <div class="progress"></div>
+  <div class="admin-wrap">
+
+    <!-- LOGIN -->
+    <div class="admin-card" id="login-view" style="max-width:440px;margin-left:auto;margin-right:auto;">
+      <h2>Admin login</h2>
+      <p class="hint">Messages aur gallery manage karne ke liye login karein.</p>
+      <form class="field" id="login-form">
+        <input type="password" id="login-password" placeholder="Admin password" autocomplete="current-password" required />
+        <button class="btn btn-solid" type="submit" style="justify-content:center;">Login</button>
+        <p class="status" id="login-status"></p>
+      </form>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dash-view" hidden>
+      <div class="topbar">
+        <div>
+          <span class="eyebrow">Admin panel</span>
+          <h1 style="font-size:34px;margin-top:10px;">Welcome back, Zain</h1>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-line" href="index.html">View website</a>
+          <button class="btn btn-solid" id="logout-btn" type="button">Logout</button>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <h2>Contact messages</h2>
+        <p class="hint">Website ke contact form se aane wale messages yahan save hote hain.</p>
+        <div id="messages-list"><p class="empty">Loading...</p></div>
+      </div>
+
+      <div class="admin-card">
+        <h2>Upload to gallery</h2>
+        <p class="hint">Photo upload karein — wo foran website par us page ke "Latest uploads" section me nazar aayegi.</p>
+        <form class="field" id="upload-form">
+          <input type="text" name="title" placeholder="Title (e.g. Wedding at Lahore)" required maxlength="120" />
+          <select name="category" required>
+            <option value="graphics">Graphics</option>
+            <option value="video">Video</option>
+            <option value="photography" selected>Photography</option>
+            <option value="web">Web</option>
+          </select>
+          <input type="text" name="url" placeholder="Link (optional — e.g. Instagram post)" maxlength="300" />
+          <input type="file" name="image" accept="image/png,image/jpeg,image/webp,image/gif" required />
+          <button class="btn btn-solid" type="submit" style="justify-content:center;">Upload photo</button>
+          <p class="status" id="upload-status"></p>
+        </form>
+      </div>
+
+      <div class="admin-card">
+        <h2>Uploaded photos</h2>
+        <p class="hint">Yahan se uploads delete bhi kar sakte hain.</p>
+        <div id="gallery-list"><p class="empty">Loading...</p></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="js/main.js"></script>
+  <script>
+    var loginView = document.getElementById('login-view');
+    var dashView = document.getElementById('dash-view');
+
+    function showDash(){ loginView.hidden = true; dashView.hidden = false; loadAll(); }
+    function showLogin(){ loginView.hidden = false; dashView.hidden = true; }
+
+    document.getElementById('login-form').addEventListener('submit', function(e){
+      e.preventDefault();
+      var st = document.getElementById('login-status');
+      st.className = 'status';
+      fetch('/api/admin/login', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({password: document.getElementById('login-password').value})})
+        .then(function(r){
+          if(r.ok){ showDash(); }
+          else { st.textContent = 'Wrong password. Dobara try karein.'; st.classList.add('err'); }
+        })
+        .catch(function(){ st.textContent = 'Backend nahi mil raha — server running hai?'; st.classList.add('err'); });
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', function(){
+      fetch('/api/admin/logout', {method:'POST'}).then(showLogin);
+    });
+
+    function loadAll(){
+      fetch('/api/admin/messages').then(function(r){
+        if(r.status === 401){ showLogin(); return null; }
+        return r.json();
+      }).then(function(list){
+        if(!list) return;
+        var box = document.getElementById('messages-list');
+        box.innerHTML = '';
+        if(!list.length){ box.innerHTML = '<p class="empty">Abhi koi message nahi hai.</p>'; return; }
+        list.forEach(function(m){
+          var d = document.createElement('div'); d.className = 'msg-item';
+          var meta = document.createElement('div'); meta.className = 'meta';
+          meta.textContent = m.name + '  •  ' + m.contact + (m.service ? '  •  ' + m.service : '') + '  •  ' + m.created_at;
+          var body = document.createElement('div'); body.className = 'body'; body.textContent = m.message;
+          var btn = document.createElement('button'); btn.className = 'mini-btn'; btn.textContent = 'Delete';
+          btn.style.marginTop = '10px';
+          btn.addEventListener('click', function(){
+            fetch('/api/admin/messages/' + m.id, {method:'DELETE'}).then(loadAll);
+          });
+          d.appendChild(meta); d.appendChild(body); d.appendChild(btn);
+          box.appendChild(d);
+        });
+      });
+
+      fetch('/api/gallery').then(function(r){ return r.json(); }).then(function(list){
+        var box = document.getElementById('gallery-list');
+        box.innerHTML = '';
+        if(!list.length){ box.innerHTML = '<p class="empty">Abhi koi photo upload nahi hui.</p>'; return; }
+        list.forEach(function(g){
+          var d = document.createElement('div'); d.className = 'gal-item';
+          var img = document.createElement('img'); img.src = g.image; img.alt = g.title;
+          var grow = document.createElement('div'); grow.className = 'grow';
+          var cat = document.createElement('div'); cat.className = 'cat'; cat.textContent = g.category;
+          var t = document.createElement('div'); t.textContent = g.title; t.style.fontWeight = '600';
+          grow.appendChild(cat); grow.appendChild(t);
+          var btn = document.createElement('button'); btn.className = 'mini-btn'; btn.textContent = 'Delete';
+          btn.addEventListener('click', function(){
+            fetch('/api/admin/gallery/' + g.id, {method:'DELETE'}).then(loadAll);
+          });
+          d.appendChild(img); d.appendChild(grow); d.appendChild(btn);
+          box.appendChild(d);
+        });
+      });
+    }
+
+    document.getElementById('upload-form').addEventListener('submit', function(e){
+      e.preventDefault();
+      var st = document.getElementById('upload-status');
+      st.className = 'status'; st.textContent = 'Upload ho raha hai...';
+      fetch('/api/admin/gallery', {method:'POST', body: new FormData(e.target)})
+        .then(function(r){
+          if(r.ok){ st.textContent = 'Photo upload ho gayi! Website par "Latest uploads" me nazar aayegi.'; st.classList.add('ok'); e.target.reset(); loadAll(); }
+          else { st.textContent = 'Upload fail ho gaya. Dobara try karein.'; st.classList.add('err'); }
+        })
+        .catch(function(){ st.textContent = 'Backend nahi mil raha — server running hai?'; st.classList.add('err'); });
+    });
+
+    // Already logged in? (cookie persists on refresh)
+    fetch('/api/admin/messages').then(function(r){ if(r.ok) showDash(); });
+  </script>
+</body>
+</html>

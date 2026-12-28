@@ -88,3 +88,77 @@
     counters.forEach(animateCount);
   }
 })();
+
+/* Contact form -> backend database (falls back gracefully on static hosting) */
+(function () {
+  var form = document.getElementById("contact-form");
+  if (!form) return;
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var st = document.getElementById("form-status");
+    st.className = "form-status";
+    st.textContent = "Sending...";
+    var fd = new FormData(form);
+    var data = {
+      name: (fd.get("name") || "").trim(),
+      contact: (fd.get("contact") || "").trim(),
+      service: fd.get("service") || "",
+      message: (fd.get("message") || "").trim()
+    };
+    if (!data.name || !data.contact || !data.message) {
+      st.textContent = "Please fill name, contact number/email, and your message.";
+      st.classList.add("err");
+      return;
+    }
+    fetch("/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    }).then(function (r) {
+      if (!r.ok) throw new Error("bad response");
+      st.textContent = "Message mil gaya! Main jald reply karunga. Shukriya.";
+      st.classList.add("ok");
+      form.reset();
+    }).catch(function () {
+      st.textContent = "Form abhi online nahi hai \u2014 please WhatsApp par message kar dein: 0303 9459240";
+      st.classList.add("err");
+    });
+  });
+})();
+
+/* Admin-uploaded gallery items (backend). Stays hidden on static hosting. */
+document.querySelectorAll(".dynamic-section").forEach(function (sec) {
+  var cat = sec.getAttribute("data-category");
+  var grid = sec.querySelector(".dynamic-gallery");
+  if (!grid) return;
+  fetch("/api/gallery?category=" + encodeURIComponent(cat))
+    .then(function (r) { return r.json(); })
+    .then(function (items) {
+      if (!items || !items.length) return;
+      items.forEach(function (it) {
+        var card = document.createElement("div");
+        card.className = "work";
+        var img = document.createElement("img");
+        img.src = it.image;
+        img.alt = it.title;
+        img.loading = "lazy";
+        var badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = it.category;
+        var cap = document.createElement("div");
+        cap.className = "cap";
+        var h = document.createElement("h4");
+        h.textContent = it.title;
+        var s = document.createElement("span");
+        s.textContent = "Fresh from the studio";
+        cap.appendChild(h);
+        cap.appendChild(s);
+        card.appendChild(img);
+        card.appendChild(badge);
+        card.appendChild(cap);
+        grid.appendChild(card);
+      });
+      sec.hidden = false;
+    })
+    .catch(function () { /* backend offline (e.g. GitHub Pages) - keep section hidden */ });
+});
