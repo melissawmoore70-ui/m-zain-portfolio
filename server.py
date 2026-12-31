@@ -30,7 +30,7 @@ UPLOAD_DIR = os.path.join(BASE, "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "zainadmin123")
-ALLOWED_CATEGORIES = {"graphics", "video", "photography", "web"}
+ALLOWED_CATEGORIES = {"graphics", "video", "photography", "web", "healthcare"}
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
 DENIED_FILES = {"data.db", "server.py", ".gitignore", "requirements.txt"}
 SERVED_EXTENSIONS = {".html", ".css", ".js", ".webp", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".ico"}

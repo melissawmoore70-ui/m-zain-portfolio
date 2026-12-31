@@ -17,7 +17,7 @@ create table if not exists public.messages (
 create table if not exists public.gallery (
   id         bigint generated always as identity primary key,
   title      text not null,
-  category   text not null check (category in ('graphics', 'video', 'photography', 'web')),
+  category   text not null check (category in ('graphics', 'video', 'photography', 'web', 'healthcare')),
   image      text not null,   -- public URL of the uploaded photo
   url        text default '',
   created_at timestamptz not null default now()
@@ -63,3 +63,12 @@ create policy "admin upload gallery files"
 drop policy if exists "admin delete gallery files" on storage.objects;
 create policy "admin delete gallery files"
   on storage.objects for delete to authenticated using (bucket_id = 'gallery');
+
+-- ============================================================
+--  MIGRATION (sirf un logon ke liye jinhon ne pehle se schema
+--  chala rakha hai): healthcare category allow karne ke liye
+--  SQL Editor me ye 2 lines chala dein.
+-- ============================================================
+alter table public.gallery drop constraint if exists gallery_category_check;
+alter table public.gallery add constraint gallery_category_check
+  check (category in ('graphics', 'video', 'photography', 'web', 'healthcare'));

@@ -9,6 +9,7 @@ typography and lively motion, glow effects and gradient animation — crafted to
 - `video.html` — Video Editing (4+ yrs) — reels & shorts grid
 - `photography.html` — Photography (3+ yrs) — wedding, portrait, street, content
 - `web.html` — Web Development (2+ yrs) — apnakarobar.org, biobridgeeacademy.com
+- `healthcare.html` \u2014 Healthcare Consultancy (PHC) \u2014 documentation, training, standards guidance
 
 ## Contact (already wired in)
 - WhatsApp: 0303 9459240 (`https://wa.me/923039459240`)
